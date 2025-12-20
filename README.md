@@ -44,6 +44,65 @@ CR_NGN_UUID=znnRJjGM4nVb
 npm start
 ```
 
+## Deployment
+
+This service is deployed using [Podman Quadlets](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html), which provides systemd integration for containerized services.
+
+### Architecture
+
+The deployment uses a Pod structure where the pricing server and Redis share a network namespace:
+- **Pod**: `pricing` - Provides shared network and port exposure
+- **Redis Container**: Cache service accessible at `localhost:6379` within the pod
+- **Pricing Server Container**: Main application service
+
+### Quadlet Files
+
+The deployment consists of three Quadlet files located in the `deploy/` directory of this repository:
+
+1. **`pricing.pod`** - Pod definition with exposed ports (4000 for API, 6379 for Redis)
+2. **`redis.container`** - Redis cache service
+3. **`pricing-server.container`** - Pricing server application
+
+See [`deploy/README.md`](deploy/README.md) for installation instructions.
+
+### Managing Services
+
+```bash
+# Check service status
+systemctl --user status pricing-server.service
+systemctl --user status redis.service
+
+# View logs
+journalctl --user -u pricing-server.service -f
+journalctl --user -u redis.service -f
+
+# Restart services
+systemctl --user restart pricing-server.service
+systemctl --user restart redis.service
+
+# Enable auto-start on boot
+systemctl --user enable pricing-server.service redis.service
+
+# Stop services
+systemctl --user stop pricing-server.service redis.service
+```
+
+### Container Management
+
+```bash
+# View running containers
+podman ps
+
+# View pod structure
+podman pod ps
+
+# View container logs directly
+podman logs pricing-server
+podman logs redis
+```
+
+The services are configured with `Restart=always`, so they will automatically restart on failure.
+
 ## API Endpoint
 
 GET `/price`

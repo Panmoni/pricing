@@ -1,0 +1,32 @@
+[Unit]
+Description=Yapbay Pricing Server
+After=network-online.target redis.service
+
+[Container]
+Image=localhost/yapbay-pricing:latest
+ContainerName=pricing-server
+Pod=pricing.pod
+WorkingDir=/app
+
+# Command from podman inspect
+Exec=npx ts-node src/pricing-server.ts
+
+# Mount the .env file (read-only)
+# NOTE: Update this path to match your repository location
+Volume=/home/user/repos/pricing/.env:/app/.env:ro
+
+# Environment Variables
+# Connect to Redis via localhost (because they are in the same pod)
+Environment=REDIS_URL=redis://localhost:6379
+Environment=PORT=4000
+
+# Note: Other environment variables (COINRANKING_API_KEY, etc.) should be in the .env file
+# that is mounted above. If you need to override them here, add them below:
+# Environment=COINRANKING_API_KEY=your_key_here
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
+

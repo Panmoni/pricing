@@ -1,0 +1,8 @@
+[Pod]
+PodName=pricing
+# Expose the API port
+PublishPort=4000:4000
+# Expose Redis (Optional: Only keep this if you need to access Redis from OUTSIDE the server)
+# If only the pricing server needs Redis, remove the line below.
+PublishPort=6379:6379
+

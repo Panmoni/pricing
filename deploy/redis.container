@@ -1,0 +1,16 @@
+[Unit]
+Description=Redis Cache for Pricing Server
+After=network-online.target
+
+[Container]
+Image=docker.io/library/redis:latest
+ContainerName=redis
+# Attach to the pod defined above
+Pod=pricing.pod
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
+
