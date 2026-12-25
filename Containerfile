@@ -4,6 +4,10 @@ FROM node:18-alpine
 # Set working directory inside the container
 WORKDIR /app
 
+# Keep the process in UTC: node-cron 4.2 can loop or skip hours around a
+# daylight-saving change in other timezones
+ENV TZ=UTC
+
 # Copy package.json and package-lock.json to leverage Docker cache
 COPY package.json package-lock.json ./
 
