@@ -103,7 +103,17 @@ podman logs redis
 
 The services are configured with `Restart=always`, so they will automatically restart on failure.
 
-## API Endpoint
+## API Endpoints
+
+GET `/health`
+
+Returns 200 when redis answers a PING within 1 second, and 503 when it does not.
+If redis is down when the server starts, the server exits, so the connection is refused.
+It never calls Coinranking, so it is safe to poll.
+
+```
+curl -i http://localhost:4000/health
+```
 
 GET `/price`
 
