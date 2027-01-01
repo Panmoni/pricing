@@ -10,7 +10,12 @@ dotenv.config();
 const app = express();
 app.use(express.json()); // Parse JSON request bodies
 const port: number = parseInt(process.env.PORT || '4000', 10);
-const client: RedisClientType = createClient({ url: process.env.REDIS_URL });
+const client: RedisClientType = createClient({
+  url: process.env.REDIS_URL,
+  // While redis is down, fail commands at once instead of holding requests open
+  disableOfflineQueue: true,
+});
+const HEALTH_TIMEOUT_MS = 1000;
 
 // Interfaces for API responses
 interface CoinrankingPriceResponse {
@@ -52,6 +57,10 @@ const hardcodedVesUsd = parseFloat(process.env.HARDCODED_VES_USD || '106');
 async function connectRedis(): Promise<void> {
   try {
     await client.connect();
+    // Without a listener, a lost connection crashes the process. With one, the
+    // client reconnects by itself. Added after connect() so that a failed start
+    // still exits.
+    client.on('error', (error) => console.error('Redis connection error:', error.message));
     console.log('Connected to Redis');
   } catch (error) {
     console.error('Redis connection failed:', error);
@@ -178,6 +187,29 @@ async function refreshPrices(): Promise<void> {
     console.error('Error refreshing prices:', error);
   }
 }
+
+// Reject if redis does not answer a PING in time
+async function pingRedis(): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Redis PING timed out')), HEALTH_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([client.ping(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Health endpoint: redis only, never Coinranking or the API counter
+app.get('/health', async (req: Request, res: Response): Promise<void> => {
+  try {
+    await pingRedis();
+    res.json({ status: 'success' });
+  } catch (error) {
+    res.status(503).json({ status: 'error', message: 'Redis is not answering' });
+  }
+});
 
 // API endpoint
 app.get('/price', async (req: Request, res: Response): Promise<void> => {
