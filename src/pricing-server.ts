@@ -12,7 +12,7 @@ app.use(express.json()); // Parse JSON request bodies
 const port: number = parseInt(process.env.PORT || '4000', 10);
 const client: RedisClientType = createClient({
   url: process.env.REDIS_URL,
-  // While redis is down, fail commands at once instead of holding requests open
+  // While redis is disconnected, fail commands at once instead of holding requests open
   disableOfflineQueue: true,
 });
 const HEALTH_TIMEOUT_MS = 1000;
@@ -60,7 +60,7 @@ async function connectRedis(): Promise<void> {
     // Without a listener, a lost connection crashes the process. With one, the
     // client reconnects by itself. Added after connect() so that a failed start
     // still exits.
-    client.on('error', (error) => console.error('Redis connection error:', error.message));
+    client.on('error', (error) => console.error('Redis connection error:', error.code || error.message));
     console.log('Connected to Redis');
   } catch (error) {
     console.error('Redis connection failed:', error);
